@@ -1,0 +1,45 @@
+version: 2
+
+builds:
+  - main: .
+    binary: pair-live
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+
+archives:
+  - format: tar.gz
+    name_template: "pair-live_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+release:
+  github:
+    owner: gowtham012
+    name: pair-live
+  prerelease: auto
+  name_template: "v{{ .Version }}"
+
+brews:
+  - repository:
+      owner: gowtham012
+      name: homebrew-tap
+    homepage: "https://github.com/gowtham012/pair-live"
+    description: "Real-time multiplayer coding from the terminal"
+    license: "MIT"
