@@ -1,0 +1,5 @@
+pair-live
+*.exe
+.pair-live/
+.DS_Store
+carry-forward/
