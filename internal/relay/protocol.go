@@ -13,6 +13,20 @@ const (
 	EventLeave      EventType = "leave"
 )
 
+// UserStatus represents the presence state of a user.
+type UserStatus string
+
+const (
+	StatusLive    UserStatus = "live"    // actively editing or chatting (event in last 30s)
+	StatusAway    UserStatus = "away"    // connected but idle (no event for 30s-2min)
+	StatusOffline UserStatus = "offline" // disconnected (no event for 2min+ or left)
+)
+
+const (
+	LiveThreshold    = 30 * time.Second
+	AwayThreshold    = 2 * time.Minute
+)
+
 type Event struct {
 	Version      int       `json:"v"`
 	Type         EventType `json:"type"`

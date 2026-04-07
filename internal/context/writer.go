@@ -12,17 +12,18 @@ import (
 )
 
 type Writer struct {
-	mu         sync.Mutex
-	dataDir    string
-	session    string
-	code       string
-	partner    string
-	partnerFile string
-	mode       string
-	chat       []relay.Event
-	activity   []relay.Event
-	maxChat    int
-	maxActivity int
+	mu            sync.Mutex
+	dataDir       string
+	session       string
+	code          string
+	partner       string
+	partnerFile   string
+	partnerStatus relay.UserStatus
+	mode          string
+	chat          []relay.Event
+	activity      []relay.Event
+	maxChat       int
+	maxActivity   int
 }
 
 func NewWriter(dataDir, session, code string) *Writer {
@@ -76,6 +77,13 @@ func (w *Writer) SetPartner(name, file string) {
 	w.write()
 }
 
+func (w *Writer) SetPartnerStatus(status relay.UserStatus) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.partnerStatus = status
+	w.write()
+}
+
 func (w *Writer) SetMode(mode string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -91,11 +99,18 @@ func (w *Writer) write() {
 	// Partner
 	if w.partner != "" {
 		b.WriteString("### Partner\n")
+		statusLabel := "live"
+		switch w.partnerStatus {
+		case relay.StatusAway:
+			statusLabel = "away"
+		case relay.StatusOffline:
+			statusLabel = "offline"
+		}
 		modeLabel := "Real-time sync active"
 		if w.mode == "fallback" {
 			modeLabel = "Git fallback (15s delay)"
 		}
-		b.WriteString(fmt.Sprintf("**%s** -- online, editing %s\n", w.partner, w.partnerFile))
+		b.WriteString(fmt.Sprintf("**%s** -- %s, editing %s\n", w.partner, statusLabel, w.partnerFile))
 		b.WriteString(fmt.Sprintf("**Mode:** %s\n\n", modeLabel))
 	} else {
 		b.WriteString("### Partner\n")

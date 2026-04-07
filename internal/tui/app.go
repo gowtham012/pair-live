@@ -41,6 +41,17 @@ var (
 	alertStyle = lipgloss.NewStyle().
 			Foreground(lipgloss.Color("196")).
 			Bold(true)
+
+	statusLiveStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("46")).
+			Bold(true)
+
+	statusAwayStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("226")).
+			Bold(true)
+
+	statusOfflineStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("240"))
 )
 
 type ChatMessage struct {
@@ -67,6 +78,8 @@ type Model struct {
 	username    string
 	partner     string
 	partnerFile string
+	partnerStatus relay.UserStatus
+	partnerLastSeen time.Time
 	mode        string
 	myEdits     int
 	partnerEdits int
@@ -194,10 +207,28 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 	case tickMsg:
+		// Recalculate partner status based on last seen time
+		if m.partner != "" && !m.partnerLastSeen.IsZero() {
+			since := time.Since(m.partnerLastSeen)
+			if since < relay.LiveThreshold {
+				m.partnerStatus = relay.StatusLive
+			} else if since < relay.AwayThreshold {
+				m.partnerStatus = relay.StatusAway
+			} else {
+				m.partnerStatus = relay.StatusOffline
+			}
+		}
 		return m, tickCmd()
 
 	case relayEventMsg:
 		event := relay.Event(msg)
+
+		// Update partner last seen on any partner event
+		if event.From != "" && event.From != m.username {
+			m.partnerLastSeen = time.Now()
+			m.partnerStatus = relay.StatusLive
+		}
+
 		switch event.Type {
 		case relay.EventChat:
 			if event.From != m.username {
@@ -222,11 +253,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		case relay.EventJoin:
 			m.partner = event.From
+			m.partnerStatus = relay.StatusLive
+			m.partnerLastSeen = time.Now()
 			m.chatMsgs = append(m.chatMsgs, ChatMessage{
 				Text: fmt.Sprintf("%s joined the session!", event.From),
 				IsSystem: true, Timestamp: event.Timestamp,
 			})
 		case relay.EventLeave:
+			m.partnerStatus = relay.StatusOffline
 			m.chatMsgs = append(m.chatMsgs, ChatMessage{
 				Text: fmt.Sprintf("%s left the session.", event.From),
 				IsSystem: true, Timestamp: event.Timestamp,
@@ -281,12 +315,21 @@ func (m Model) View() string {
 	// Status bar
 	duration := time.Since(m.startTime)
 	mins := int(duration.Minutes())
-	partnerStatus := "waiting..."
+	var partnerLabel string
 	if m.partner != "" {
-		partnerStatus = fmt.Sprintf("%s (editing %s)", m.partner, m.partnerFile)
+		statusIcon := "●"
+		switch m.partnerStatus {
+		case relay.StatusAway:
+			statusIcon = "◐"
+		case relay.StatusOffline:
+			statusIcon = "○"
+		}
+		partnerLabel = fmt.Sprintf("%s %s %s", statusIcon, m.partner, m.partnerFile)
+	} else {
+		partnerLabel = "waiting..."
 	}
 	statusText := fmt.Sprintf(" PAIR-%s | %s | you: %d edits | partner: %d edits | %dm",
-		m.sessionCode, partnerStatus, m.myEdits, m.partnerEdits, mins)
+		m.sessionCode, partnerLabel, m.myEdits, m.partnerEdits, mins)
 	statusBar := statusBarStyle.Width(m.width).Render(statusText)
 
 	return content + "\n" + inputBar + "\n" + statusBar
@@ -318,10 +361,20 @@ func (m Model) renderChat(width, height int) string {
 func (m Model) renderActivity(width, height int) string {
 	var lines []string
 
-	// Partner info
+	// Partner info with status indicator
 	if m.partner != "" {
-		lines = append(lines, fmt.Sprintf("  Partner: %s", m.partner))
-		lines = append(lines, fmt.Sprintf("  Status: online"))
+		var statusStr string
+		switch m.partnerStatus {
+		case relay.StatusLive:
+			statusStr = statusLiveStyle.Render("● live")
+		case relay.StatusAway:
+			statusStr = statusAwayStyle.Render("● away")
+		case relay.StatusOffline:
+			statusStr = statusOfflineStyle.Render("○ offline")
+		default:
+			statusStr = statusLiveStyle.Render("● live")
+		}
+		lines = append(lines, fmt.Sprintf("  Partner: %s  %s", m.partner, statusStr))
 		lines = append(lines, fmt.Sprintf("  Editing: %s", m.partnerFile))
 		lines = append(lines, "")
 		lines = append(lines, "  File Changes:")
