@@ -73,7 +73,7 @@ pair-live replaces all of that with a single binary.
 ### Option 1: Install with Go (recommended)
 
 ```bash
-go install github.com/gowthamsolletiAX/pair-live@latest
+go install github.com/gowtham012/pair-live@latest
 ```
 
 This installs the `pair-live` binary to your `$GOPATH/bin`. Make sure it's in your PATH:
@@ -86,7 +86,7 @@ export PATH=$PATH:$(go env GOPATH)/bin
 ### Option 2: Build from source
 
 ```bash
-git clone https://github.com/gowthamsolletiAX/pair-live.git
+git clone https://github.com/gowtham012/pair-live.git
 cd pair-live
 go build -o pair-live .
 ```
@@ -99,7 +99,7 @@ sudo mv pair-live /usr/local/bin/
 
 ### Option 3: Download binary (coming soon)
 
-Pre-built binaries for macOS and Linux will be available on the [Releases](https://github.com/gowthamsolletiAX/pair-live/releases) page.
+Pre-built binaries for macOS and Linux will be available on the [Releases](https://github.com/gowtham012/pair-live/releases) page.
 
 ### Verify installation
 
@@ -569,4 +569,4 @@ MIT
 
 ---
 
-Built by [Gowtham Kumar Solleti](https://github.com/gowthamsolletiAX)
+Built by [Gowtham Kumar Solleti](https://github.com/gowtham012)
